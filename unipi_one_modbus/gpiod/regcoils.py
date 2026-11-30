@@ -20,6 +20,10 @@ class RegCoils(virtual.CoilProvider, virtual.RegisterProvider, metaclass=DevMeta
         self._mask = sum((1 << pin) for pin in pins)
         self.running_lock = asyncio.Lock()
 
+    @property
+    def available(self):
+        return self.chip.available
+
     def check(self):
         device = check_dev_type(self.chip, GpioChip, 'Output %s'%self.name, 'chip')
         self.chip = device
@@ -46,7 +50,8 @@ class RegCoils(virtual.CoilProvider, virtual.RegisterProvider, metaclass=DevMeta
             async with self.running_lock:
                 await self.chip.sendbits(chip_value)
         except Exception as E:
-            logging.error(f"Relay {self.name} error: {E.__class__.__name__} {E.args[-1]}")
+            logging.error(f"Relay {self.name} error: {E.__class__.__name__} {E}")
+            raise
 
     async def outputc(self, coil, values):
         try:
@@ -58,7 +63,8 @@ class RegCoils(virtual.CoilProvider, virtual.RegisterProvider, metaclass=DevMeta
                 logging.debug(f'Regcoils - set coils {chip_value}')
                 await self.chip.sendbits(chip_value)
         except Exception as E:
-            logging.error(f"Relay {self.name} error: {E.__class__.__name__} {E.args[-1]}")
+            logging.error(f"Relay {self.name} error: {E.__class__.__name__} {E}")
+            raise
 
 
     # hardware -> modbus

@@ -29,6 +29,11 @@ class GpioChip(metaclass=DevMeta):
         self.debounces = {}
 
 
+    @property
+    def available(self):
+        return self.request is not None
+
+
     def register_callback(self, pin, callback, debounce):
         self.notify_callbacks[pin] = callback
         self.debounces[pin] = debounce

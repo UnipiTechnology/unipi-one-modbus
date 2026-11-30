@@ -175,7 +175,9 @@ class StringGenerator(object):
     pass
 
 class CoilProvider(object):
-    pass
+    # hardware behind the provider responds; reads of its registers
+    # return Modbus exception SERVER DEVICE FAILURE otherwise
+    available = True
 
 class RegisterProvider(object):
-    pass
+    available = True

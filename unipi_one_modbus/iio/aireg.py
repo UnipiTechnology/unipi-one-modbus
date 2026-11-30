@@ -21,6 +21,12 @@ class AiReg(virtual.RegisterProvider, metaclass=DevMeta):
         self.register = register
         self.resolution_reg = resolution_reg
         self.value = 0
+        self.failed = False
+
+
+    @property
+    def available(self):
+        return self.channel.available and not self.failed
 
 
     def check(self):
@@ -58,9 +64,12 @@ class AiReg(virtual.RegisterProvider, metaclass=DevMeta):
                            word_order="little")
                 self.rdatastore[self.register] = regs[0]
                 self.rdatastore[self.register+1] = regs[1]
+            self.failed = False
 
         except Exception as E:
-            logging.error(f"ADC measure on {self.name}: {E.__class__.__name__} {E.args[-1]}")
+            if not self.failed:
+                logging.error(f"ADC measure on {self.name}: {E.__class__.__name__} {E}")
+            self.failed = True
 
 
 

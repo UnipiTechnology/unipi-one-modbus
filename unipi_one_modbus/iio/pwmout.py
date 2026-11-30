@@ -20,6 +20,12 @@ class PwmOut(virtual.RegisterProvider, metaclass=DevMeta):
         self.offset = -3.3
         self.running_lock = asyncio.Lock()
         self.path = path
+        self.failed = False
+
+
+    @property
+    def available(self):
+        return not self.failed
 
 
     #def check(self):
@@ -49,8 +55,11 @@ class PwmOut(virtual.RegisterProvider, metaclass=DevMeta):
                 self.value = value #await self.channel.pwm_getduty(self.pin)
             if hasattr(self,'rdatastore'):
                 self.rdatastore[self.register] = self.value
+            self.failed = False
         except Exception as E:
-            logging.error(f"Pwm set_frequency to {value}: {str(E)}")
+            logging.error(f"Pwm set duty to {value}: {str(E)}")
+            self.failed = True
+            raise
 
 
     async def set_frequency(self, register, value):
@@ -64,8 +73,11 @@ class PwmOut(virtual.RegisterProvider, metaclass=DevMeta):
                 self.mul = period / 4000.0
             if hasattr(self,'rdatastore'):
                 self.rdatastore[self.frequency_reg] = self.frequency
+            self.failed = False
         except Exception as E:
             logging.error(f"Pwm set_frequency to {value}: {str(E)}")
+            self.failed = True
+            raise
 
     async def write_attr(self, attr, value):
         def write_it(fpath, val):
@@ -89,6 +101,7 @@ class PwmOut(virtual.RegisterProvider, metaclass=DevMeta):
                 self.rdatastore[self.frequency_reg] = self.frequency
         except Exception as E:
             logging.error(f"Pwm start error: {str(E)}")
+            self.failed = True
 
 
 
