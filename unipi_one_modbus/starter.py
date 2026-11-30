@@ -215,6 +215,7 @@ async def run():
 
     tasks = list()
     stop_callback = list()
+    failed = False
 
     # prepare graceful stop on signals
     def sig_handler(sig, frame):
@@ -237,6 +238,7 @@ async def run():
         pass
     except Exception:
         logging.critical("Running: %s %s", sys.exc_info()[0],sys.exc_info()[1])
+        failed = True
 
     logging.info("*** shutdown ***")
     try:
@@ -245,6 +247,7 @@ async def run():
         await asyncio.gather(*coros)
     except:
         logging.critical("Finishing: %s %s", sys.exc_info()[0],sys.exc_info()[1])
+    return not failed
 
 
 def main():
@@ -258,8 +261,9 @@ def main():
     args = a.parse_args()
     try:
         setup(args)
-        asyncio.run(run(), debug=args.debug)
-        sys.exit(0)
+        ok = asyncio.run(run(), debug=args.debug)
+        # non-zero exit code lets systemd restart the service
+        sys.exit(0 if ok else 1)
 
     except Exception as E:
         logging.critical("Error %s %s", sys.exc_info()[0],sys.exc_info()[1])

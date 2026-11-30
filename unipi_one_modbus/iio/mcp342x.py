@@ -7,6 +7,7 @@ import asyncio
 import iio
 
 from ..rpcmethods import DevMeta, get_kwargs, parse_name, check_dev_type
+from ..retry import open_with_retry
 
 
 class Mcp342x(metaclass=DevMeta):
@@ -37,7 +38,14 @@ class Mcp342x(metaclass=DevMeta):
     def prepare_device(self):
         context = iio.LocalContext()
         device = context.find_device(self.iioname)
+        if device is None:
+            raise LookupError(f"IIO device {self.iioname} not found")
         return device
+
+
+    async def _open(self):
+        self.device = await asyncio.to_thread(self.prepare_device)
+        await self.set_sample_frequency(3)
 
 
     async def set_sample_frequency(self, freq):
@@ -52,14 +60,8 @@ class Mcp342x(metaclass=DevMeta):
 
     async def run(self):
         logging.debug(f"Starting ADC loop for {self.name}")
-        try:
-            self.device = await asyncio.to_thread(self.prepare_device)
-            await self.set_sample_frequency(3)
-        except Exception as E:
-            logging.error(f"IIOchip connect error: {str(E)}")
-            #import traceback
-            #traceback.print_exc(file=sys.stdout)
-            raise
+        # ADC can appear later during boot; do not stop the whole server
+        await open_with_retry(f"IIO chip {self.iioname}", self._open)
 
         i = 0
         while True:

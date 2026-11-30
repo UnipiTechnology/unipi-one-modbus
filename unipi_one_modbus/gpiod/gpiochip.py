@@ -11,6 +11,7 @@ import gpiod
 from gpiod.line import Bias, Edge, Value, Direction
 
 from ..rpcmethods import DevMeta, get_kwargs, check_dev_type
+from ..retry import open_with_retry
 
 class GpioChip(metaclass=DevMeta):
 
@@ -75,13 +76,17 @@ class GpioChip(metaclass=DevMeta):
                 logging.error(f"Gpiochip connect callback error: {str(E)}")
 
 
-    async def run(self):
-        try:
-            config = dict(((pin, gpiod.LineSettings(direction=Direction.OUTPUT)
-                           ) for pin in self.pins))
-            logging.debug(f"Open gpio chip {self.chip_path}")
-            self.request = gpiod.request_lines(self.chip_path, consumer="unipi-one-modbus", config=config) #, output_values={0:0,1:0})
+    async def _open(self):
+        config = dict(((pin, gpiod.LineSettings(direction=Direction.OUTPUT)
+                       ) for pin in self.pins))
+        logging.debug(f"Open gpio chip {self.chip_path}")
+        return gpiod.request_lines(self.chip_path, consumer="unipi-one-modbus", config=config) #, output_values={0:0,1:0})
 
+
+    async def run(self):
+        # chip (e.g. EMO-R8 expander) can appear later during boot
+        self.request = await open_with_retry(f"Gpiochip {self.chip_path}", self._open)
+        try:
             lines = list(self.pins)
             values = await asyncio.to_thread(self.request.get_values, lines)
             self.values = dict(zip(lines, ((1 if value == Value.ACTIVE else 0) for value in values)))
