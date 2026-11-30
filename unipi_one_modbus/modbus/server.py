@@ -71,7 +71,7 @@ class ModbusServer(metaclass=DevMeta):
         """Release pigpio resources.
         """
         if hasattr(self, 'server'):
-            self.server.shutdown()
+            await self.server.shutdown()
         await asyncio.sleep(0.1)
 
 
