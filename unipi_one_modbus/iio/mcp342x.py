@@ -25,6 +25,12 @@ class Mcp342x(metaclass=DevMeta):
         self.iioname = iioname
         self.ports = []
         self.scale = [1.0,1.0]
+        self.device = None
+
+
+    @property
+    def available(self):
+        return self.device is not None
 
     #def check(self):
     #    pass
