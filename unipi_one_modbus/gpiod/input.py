@@ -25,6 +25,10 @@ class GpiodInput(virtual.CoilProvider, virtual.RegisterProvider, metaclass=DevMe
         self.reverse = False
         self.counter = 0
 
+    @property
+    def available(self):
+        return self.channel.available
+
     def check(self):
         device = check_dev_type(self.channel, GpioChip, 'Input %s'%self.name, 'channel')
         self.channel = device
